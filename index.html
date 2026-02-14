@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPad Testing Sandbox</title>
+    <style>
+        /* ==========================================================================
+           Reset & Base Styles
+           ========================================================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        /* ==========================================================================
+           Control Panel
+           ========================================================================== */
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 1200px;
+        }
+        
+        .control-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .control-row + .control-row {
+            margin-top: 15px;
+        }
+        
+        label {
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        select,
+        input {
+            padding: 8px 12px;
+            border: 1px solid #d1d1d6;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            transition: border-color 0.2s;
+        }
+        
+        select:focus,
+        input:focus {
+            outline: none;
+            border-color: #007aff;
+        }
+        
+        select {
+            min-width: 200px;
+            cursor: pointer;
+        }
+        
+        input[type="url"] {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        button {
+            padding: 8px 20px;
+            background: #007aff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        
+        button:hover {
+            background: #0051d5;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        /* Device information display */
+        .device-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .device-info strong {
+            color: #333;
+        }
+        
+        /* Error message display */
+        .error-message {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #856404;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        /* ==========================================================================
+           Device Frame & Viewport
+           ========================================================================== */
+        .viewport-container {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            display: inline-block;
+        }
+        
+        .device-frame {
+            border: 12px solid #2c2c2e;
+            border-radius: 20px;
+            background: #000;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        iframe {
+            border: none;
+            display: block;
+            background: white;
+        }
+        
+        /* Loading and error states */
+        .loading,
+        .iframe-error {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #999;
+            font-size: 14px;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .iframe-error {
+            color: #ff3b30;
+        }
+    </style>
+</head>
+<body>
+    <!-- Control Panel -->
+    <div class="controls">
+        <!-- Device Selection Row -->
+        <div class="control-row">
+            <label for="ipad-model">iPad Model:</label>
+            <select id="ipad-model" aria-label="Select iPad model">
+                <option value="ipad-pro-12.9" selected>iPad Pro 12.9" (2048×2732)</option>
+                <option value="ipad-pro-11">iPad Pro 11" (1668×2388)</option>
+                <option value="ipad-air">iPad Air (1640×2360)</option>
+                <option value="ipad-10.9">iPad 10.9" (1640×2360)</option>
+                <option value="ipad-mini">iPad Mini (1488×2266)</option>
+            </select>
+            
+            <label for="orientation">Orientation:</label>
+            <select id="orientation" aria-label="Select device orientation">
+                <option value="portrait" selected>Portrait</option>
+                <option value="landscape">Landscape</option>
+            </select>
+            
+            <label for="scale">Scale:</label>
+            <select id="scale" aria-label="Select display scale">
+                <option value="0.3">30%</option>
+                <option value="0.4">40%</option>
+                <option value="0.5" selected>50%</option>
+                <option value="0.6">60%</option>
+                <option value="0.75">75%</option>
+                <option value="1">100%</option>
+            </select>
+        </div>
+        
+        <!-- URL Input Row -->
+        <div class="control-row">
+            <label for="url-input">URL:</label>
+            <input 
+                type="url" 
+                id="url-input" 
+                placeholder="https://example.com" 
+                value="https://www.apple.com"
+                aria-label="Enter URL to test"
+            >
+            <button id="load-btn" onclick="iPadTester.loadURL()">Load</button>
+            <button id="reload-btn" onclick="iPadTester.reloadFrame()" disabled>Reload</button>
+        </div>
+        
+        <!-- Device Information Display -->
+        <div class="device-info" id="device-info"></div>
+        
+        <!-- Error Message Display -->
+        <div class="error-message" id="error-message"></div>
+    </div>
+    
+    <!-- Device Frame -->
+    <div class="viewport-container">
+        <div class="device-frame" id="device-frame">
+            <div class="loading" id="loading">Enter a URL and click Load to begin testing</div>
+            <iframe 
+                id="viewport" 
+                style="display: none;"
+                title="iPad viewport simulator"
+                sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+            ></iframe>
+        </div>
+    </div>
+    
+    <script>
+        /**
+         * iPad Testing Sandbox
+         * 
+         * A tool for testing web content at accurate iPad screen dimensions.
+         * Simulates various iPad models with configurable orientation and scale.
+         */
+        
+        const iPadTester = (function() {
+            'use strict';
+            
+            // ==========================================================================
+            // Configuration & Constants
+            // ==========================================================================
+            
+            /**
+             * iPad device specifications
+             * All dimensions are in pixels at native resolution
+             * PPI (pixels per inch) included for reference
+             */
+            const IPAD_SPECS = {
+                'ipad-pro-12.9': {
+                    width: 2048,
+                    height: 2732,
+                    name: 'iPad Pro 12.9"',
+                    ppi: 264
+                },
+                'ipad-pro-11': {
+                    width: 1668,
+                    height: 2388,
+                    name: 'iPad Pro 11"',
+                    ppi: 264
+                },
+                'ipad-air': {
+                    width: 1640,
+                    height: 2360,
+                    name: 'iPad Air',
+                    ppi: 264
+                },
+                'ipad-10.9': {
+                    width: 1640,
+                    height: 2360,
+                    name: 'iPad 10.9"',
+                    ppi: 264
+                },
+                'ipad-mini': {
+                    width: 1488,
+                    height: 2266,
+                    name: 'iPad Mini',
+                    ppi: 326
+                }
+            };
+            
+            /**
+             * Default configuration values
+             */
+            const DEFAULTS = {
+                SCALE: 0.5,
+                ORIENTATION: 'portrait',
+                IFRAME_LOAD_TIMEOUT: 10000 // 10 seconds
+            };
+            
+            // ==========================================================================
+            // DOM Element Cache
+            // ==========================================================================
+            
+            const elements = {
+                modelSelect: null,
+                orientationSelect: null,
+                scaleSelect: null,
+                urlInput: null,
+                loadBtn: null,
+                reloadBtn: null,
+                deviceInfo: null,
+                errorMessage: null,
+                deviceFrame: null,
+                viewport: null,
+                loading: null
+            };
+            
+            // ==========================================================================
+            // State Management
+            // ==========================================================================
+            
+            let loadTimeout = null;
+            
+            // ==========================================================================
+            // Initialization
+            // ==========================================================================
+            
+            /**
+             * Initialize the application
+             * Caches DOM elements and sets up event listeners
+             */
+            function init() {
+                cacheElements();
+                attachEventListeners();
+                updateViewport();
+            }
+            
+            /**
+             * Cache all DOM elements for performance
+             */
+            function cacheElements() {
+                elements.modelSelect = document.getElementById('ipad-model');
+                elements.orientationSelect = document.getElementById('orientation');
+                elements.scaleSelect = document.getElementById('scale');
+                elements.urlInput = document.getElementById('url-input');
+                elements.loadBtn = document.getElementById('load-btn');
+                elements.reloadBtn = document.getElementById('reload-btn');
+                elements.deviceInfo = document.getElementById('device-info');
+                elements.errorMessage = document.getElementById('error-message');
+                elements.deviceFrame = document.getElementById('device-frame');
+                elements.viewport = document.getElementById('viewport');
+                elements.loading = document.getElementById('loading');
+            }
+            
+            /**
+             * Attach all event listeners
+             */
+            function attachEventListeners() {
+                // Device configuration changes
+                elements.modelSelect.addEventListener('change', updateViewport);
+                elements.orientationSelect.addEventListener('change', updateViewport);
+                elements.scaleSelect.addEventListener('change', updateViewport);
+                
+                // URL input - load on Enter key
+                elements.urlInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        loadURL();
+                    }
+                });
+                
+                // Iframe load events
+                elements.viewport.addEventListener('load', handleIframeLoad);
+                elements.viewport.addEventListener('error', handleIframeError);
+            }
+            
+            // ==========================================================================
+            // Viewport Management
+            // ==========================================================================
+            
+            /**
+             * Update the viewport dimensions and display based on current settings
+             * Applies the selected iPad model, orientation, and scale
+             */
+            function updateViewport() {
+                const model = elements.modelSelect.value;
+                const orientation = elements.orientationSelect.value;
+                const scale = parseFloat(elements.scaleSelect.value);
+                
+                const spec = IPAD_SPECS[model];
+                
+                if (!spec) {
+                    showError('Invalid iPad model selected');
+                    return;
+                }
+                
+                // Get dimensions based on orientation
+                const dimensions = getDimensions(spec, orientation);
+                
+                // Apply dimensions to frame and iframe
+                applyDimensions(dimensions, scale);
+                
+                // Update information display
+                updateDeviceInfo(spec, dimensions, scale, orientation);
+            }
+            
+            /**
+             * Calculate viewport dimensions based on orientation
+             * @param {Object} spec - Device specification
+             * @param {string} orientation - 'portrait' or 'landscape'
+             * @returns {Object} Object with width and height
+             */
+            function getDimensions(spec, orientation) {
+                let width = spec.width;
+                let height = spec.height;
+                
+                // Swap dimensions for landscape
+                if (orientation === 'landscape') {
+                    [width, height] = [height, width];
+                }
+                
+                return { width, height };
+            }
+            
+            /**
+             * Apply calculated dimensions to the device frame and iframe
+             * @param {Object} dimensions - Object with width and height
+             * @param {number} scale - Scale factor (0.3 to 1.0)
+             */
+            function applyDimensions(dimensions, scale) {
+                const { width, height } = dimensions;
+                const scaledWidth = width * scale;
+                const scaledHeight = height * scale;
+                
+                // Set frame outer dimensions (what user sees)
+                elements.deviceFrame.style.width = scaledWidth + 'px';
+                elements.deviceFrame.style.height = scaledHeight + 'px';
+                
+                // Set iframe to actual iPad resolution, then scale down
+                // This ensures proper rendering at native resolution
+                elements.viewport.style.width = width + 'px';
+                elements.viewport.style.height = height + 'px';
+                elements.viewport.style.transform = `scale(${scale})`;
+                elements.viewport.style.transformOrigin = 'top left';
+            }
+            
+            /**
+             * Update the device information display
+             * @param {Object} spec - Device specification
+             * @param {Object} dimensions - Current dimensions
+             * @param {number} scale - Current scale
+             * @param {string} orientation - Current orientation
+             */
+            function updateDeviceInfo(spec, dimensions, scale, orientation) {
+                const { width, height } = dimensions;
+                const scaledWidth = Math.round(width * scale);
+                const scaledHeight = Math.round(height * scale);
+                
+                elements.deviceInfo.innerHTML = `
+                    <strong>${spec.name}</strong> | 
+                    Native Resolution: ${width}×${height}px | 
+                    Orientation: ${capitalize(orientation)} | 
+                    Scale: ${Math.round(scale * 100)}% | 
+                    Display Size: ${scaledWidth}×${scaledHeight}px
+                `;
+            }
+            
+            // ==========================================================================
+            // URL Loading & Management
+            // ==========================================================================
+            
+            /**
+             * Load a URL into the iframe
+             * Validates URL, applies protocol if needed, and handles loading states
+             */
+            function loadURL() {
+                const url = elements.urlInput.value.trim();
+                
+                // Validate URL
+                if (!url) {
+                    showError('Please enter a URL');
+                    return;
+                }
+                
+                // Add https:// protocol if missing
+                const finalURL = normalizeURL(url);
+                elements.urlInput.value = finalURL;
+                
+                // Clear any previous errors
+                hideError();
+                
+                // Show loading state
+                showLoading();
+                
+                // Disable buttons during load
+                elements.loadBtn.disabled = true;
+                elements.reloadBtn.disabled = true;
+                
+                // Set timeout for load
+                clearTimeout(loadTimeout);
+                loadTimeout = setTimeout(() => {
+                    handleIframeTimeout();
+                }, DEFAULTS.IFRAME_LOAD_TIMEOUT);
+                
+                // Load the URL
+                elements.viewport.src = finalURL;
+            }
+            
+            /**
+             * Reload the current iframe content
+             */
+            function reloadFrame() {
+                if (elements.viewport.src) {
+                    showLoading();
+                    elements.loadBtn.disabled = true;
+                    elements.reloadBtn.disabled = true;
+                    
+                    // Force reload by setting src to itself
+                    const currentSrc = elements.viewport.src;
+                    elements.viewport.src = '';
+                    setTimeout(() => {
+                        elements.viewport.src = currentSrc;
+                    }, 10);
+                } else {
+                    showError('No URL loaded. Please enter a URL first.');
+                }
+            }
+            
+            /**
+             * Normalize URL by adding protocol if missing
+             * @param {string} url - Input URL
+             * @returns {string} Normalized URL with protocol
+             */
+            function normalizeURL(url) {
+                // Check if URL already has a protocol
+                if (/^https?:\/\//i.test(url)) {
+                    return url;
+                }
+                
+                // Add https:// as default protocol
+                return 'https://' + url;
+            }
+            
+            // ==========================================================================
+            // Iframe Event Handlers
+            // ==========================================================================
+            
+            /**
+             * Handle successful iframe load
+             */
+            function handleIframeLoad() {
+                clearTimeout(loadTimeout);
+                hideLoading();
+                hideError();
+                
+                // Re-enable buttons
+                elements.loadBtn.disabled = false;
+                elements.reloadBtn.disabled = false;
+                
+                // Show iframe
+                elements.viewport.style.display = 'block';
+            }
+            
+            /**
+             * Handle iframe loading error
+             */
+            function handleIframeError() {
+                clearTimeout(loadTimeout);
+                hideLoading();
+                
+                showError(
+                    'Failed to load the URL. The site may block iframe embedding ' +
+                    'or the URL may be incorrect.'
+                );
+                
+                // Re-enable buttons
+                elements.loadBtn.disabled = false;
+                elements.reloadBtn.disabled = false;
+            }
+            
+            /**
+             * Handle iframe load timeout
+             */
+            function handleIframeTimeout() {
+                showError(
+                    'Loading timed out. The site may be slow or blocking iframe access.'
+                );
+                
+                // Re-enable buttons
+                elements.loadBtn.disabled = false;
+                elements.reloadBtn.disabled = false;
+            }
+            
+            // ==========================================================================
+            // UI State Management
+            // ==========================================================================
+            
+            /**
+             * Show loading indicator
+             */
+            function showLoading() {
+                elements.loading.style.display = 'block';
+                elements.loading.textContent = 'Loading...';
+                elements.viewport.style.display = 'none';
+            }
+            
+            /**
+             * Hide loading indicator
+             */
+            function hideLoading() {
+                elements.loading.style.display = 'none';
+            }
+            
+            /**
+             * Show error message
+             * @param {string} message - Error message to display
+             */
+            function showError(message) {
+                elements.errorMessage.textContent = message;
+                elements.errorMessage.classList.add('show');
+            }
+            
+            /**
+             * Hide error message
+             */
+            function hideError() {
+                elements.errorMessage.classList.remove('show');
+            }
+            
+            // ==========================================================================
+            // Utility Functions
+            // ==========================================================================
+            
+            /**
+             * Capitalize first letter of a string
+             * @param {string} str - Input string
+             * @returns {string} Capitalized string
+             */
+            function capitalize(str) {
+                return str.charAt(0).toUpperCase() + str.slice(1);
+            }
+            
+            // ==========================================================================
+            // Public API
+            // ==========================================================================
+            
+            return {
+                init,
+                loadURL,
+                reloadFrame,
+                // Expose for testing/debugging if needed
+                IPAD_SPECS,
+                DEFAULTS
+            };
+        })();
+        
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', iPadTester.init);
+        } else {
+            iPadTester.init();
+        }
+    </script>
+</body>
+</html>
